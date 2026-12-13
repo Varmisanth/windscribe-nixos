@@ -5,14 +5,14 @@
 }:
 buildGoModule (finalAttrs: {
   pname = "windscribe-wstunnel";
-  version = "1.0.6";
+  version = "1.0.7";
   src = fetchFromGitHub {
     owner = "Windscribe";
     repo = "wstunnel";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-WGLgZStXzZjseMumxQ2D1UFSdE3xZpYE6g5omPw6swQ=";
+    hash = "sha256-m1vy6yQKE4PSAcYRvHIz0f3Mc08NB9OdZwhB0zk0LjA=";
   };
-  vendorHash = "sha256-Ma9bTnJmQ983Oio1c8T4eC4Sg45y0vGoaRIeKaSVhLM=";
+  vendorHash = "sha256-sl1QKXijUj/uM+3fOuufFQH0+X8I07UVTEOSPteNDYQ=";
   subPackages = [ "." ];
   ldflags = [
     "-s"

@@ -1,6 +1,8 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2afc52a..0d4d868 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -51,7 +51,27 @@
+@@ -66,7 +66,27 @@ option(IS_BUILD_TESTS "Build the wsnet test suite (desktop only)" OFF)
  configure_file(cmake/wsnet_version.h.in ${PROJECT_BINARY_DIR}/wsnet_version.h)
  
  find_package(c-ares CONFIG REQUIRED)

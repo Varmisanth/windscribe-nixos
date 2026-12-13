@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index db7cd90..931bbde 100644
+index f14970b..af7b04d 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -5,6 +5,9 @@
@@ -12,7 +12,7 @@ index db7cd90..931bbde 100644
  set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)  # option() honors normal variables
  
  # Set macOS deployment target and architecture before project()
-@@ -213,20 +216,14 @@ endif()
+@@ -215,19 +218,13 @@ endif()
  # leaving VCPKG_ROOT unset. Defined only here so an unguarded use fails to compile rather than
  # silently getting "".
  if(BUILD_APP)
@@ -20,7 +20,6 @@ index db7cd90..931bbde 100644
 +    if(NOT WS_OPENVPN_VERSION)
 +        ws_resolve_openvpn_version(WS_OPENVPN_VERSION)
 +    endif()
-     add_compile_definitions(WS_OPENVPN_VERSION="${WS_OPENVPN_VERSION}")
  
      # Resolved here rather than next to ws_resolve_shared_libs() below, because the names are needed
      # by the branding definitions that follow and by the subdirectories those definitions reach.
@@ -35,12 +34,12 @@ index db7cd90..931bbde 100644
 -        endif()
      endif()
  endif()
-
+ 
 diff --git a/cmake/integrations/windscribe.cmake b/cmake/integrations/windscribe.cmake
-index 9b9a7c3..36fadf6 100644
+index c17a74f..7dd45c6 100644
 --- a/cmake/integrations/windscribe.cmake
 +++ b/cmake/integrations/windscribe.cmake
-@@ -97,21 +97,21 @@ elseif(UNIX)
+@@ -96,21 +96,21 @@ elseif(UNIX)
  endif()
  
  set(WS_LINUX_APP_TARGETS
@@ -65,80 +64,8 @@ index 9b9a7c3..36fadf6 100644
 +set(WS_BUNDLED_HELPER_NAMES)
  # The bundled OpenSSL libraries belong in this list too, but their names are only known once
  # ws_resolve_openssl_libs() has run, so the root CMakeLists appends them.
-diff --git a/src/client/client-common/utils/log/logger.cpp b/src/client/client-common/utils/log/logger.cpp
-index 70fb6b0..cb77417 100644
---- a/src/client/client-common/utils/log/logger.cpp
-+++ b/src/client/client-common/utils/log/logger.cpp
-@@ -94,7 +94,7 @@ bool Logger::install(const QString &logFilePath, bool consoleOutput)
-         auto sinkDebug = std::make_shared<spdlog::sinks::msvc_sink_mt>(false);
-         spdlog::default_logger()->sinks().push_back(sinkDebug);
-         spdlog::get("raw")->sinks().push_back(sinkDebug);
--#elif not defined(CLI_ONLY)
-+#elif defined(WS_DEV_LOGS) && not defined(CLI_ONLY)
-         auto sinkDebug = std::make_shared<spdlog::sinks::stdout_sink_mt>();
-         sinkDebug->set_level(spdlog::level::trace); // Required to get any output in the terminal on Linux.
-         spdlog::default_logger()->sinks().push_back(sinkDebug);
-diff --git a/src/client/engine/engine/connectionmanager/connectionmanager.h b/src/client/engine/engine/connectionmanager/connectionmanager.h
-index 98e1c35..71ec2da 100644
---- a/src/client/engine/engine/connectionmanager/connectionmanager.h
-+++ b/src/client/engine/engine/connectionmanager/connectionmanager.h
-@@ -131,6 +131,7 @@ private:
-     friend class TestConnectionManager;
- #endif
- 
-+public:
-     enum class State {
-         kDisconnected,
-         kConnecting, // an attempt is live (prepare or dial)
-@@ -142,6 +143,7 @@ private:
-     };
-     Q_ENUM(State)
- 
-+private:
-     // How Reconnecting was entered; meaningful only while state_ is Reconnecting. setState() is the
-     // only writer.
-     enum class ReconnectCause { Regular, Wake };
-diff --git a/src/client/frontend/gui/CMakeLists.txt b/src/client/frontend/gui/CMakeLists.txt
-index 63eddcd..f801ee4 100644
---- a/src/client/frontend/gui/CMakeLists.txt
-+++ b/src/client/frontend/gui/CMakeLists.txt
-@@ -40,8 +40,8 @@ set(WS_TS_FILES
- 
- # Using the -extensions flag to skip processing the .ui files in the test projects.  Otherwise, the
- # strings in said ui files will be added to the .ts output files.
--if (UPDATE_TRANSLATIONS)
--    qt6_create_translation(WS_QM_FILES ${CMAKE_CURRENT_SOURCE_DIR}/../.. ${WS_TS_FILES} OPTIONS -extensions cpp,h -locations none)
-+if (TRUE)
-+    qt6_add_translation(WS_QM_FILES ${WS_TS_FILES})
- endif()
- 
- set(PROJECT_SOURCES
-diff --git a/src/client/frontend/gui/main.cpp b/src/client/frontend/gui/main.cpp
-index b32ddf7..48fd730 100644
---- a/src/client/frontend/gui/main.cpp
-+++ b/src/client/frontend/gui/main.cpp
-@@ -159,7 +159,8 @@ int main(int argc, char *argv[])
- #elif defined (Q_OS_MACOS)
-         QStringList pluginsPath;
-         pluginsPath << MacUtils::getBundlePath() + "/Contents/PlugIns";
--        QCoreApplication::setLibraryPaths(pluginsPath);
-+        for (const QString &p : pluginsPath)
-+            QCoreApplication::addLibraryPath(p);
- #elif defined (Q_OS_LINUX)
-         //todo move to LinuxUtils
-         char result[PATH_MAX] = {};
-@@ -170,7 +171,8 @@ int main(int argc, char *argv[])
-         }
-         QStringList pluginsPath;
-         pluginsPath << QString::fromStdString(path) + "/plugins";
--        QCoreApplication::setLibraryPaths(pluginsPath);
-+        for (const QString &p : pluginsPath)
-+            QCoreApplication::addLibraryPath(p);
-     #endif
- #endif
- 
 diff --git a/src/client/CMakeLists.txt b/src/client/CMakeLists.txt
-index cada3aa..5fb80af 100644
+index 9f94016..64c1528 100644
 --- a/src/client/CMakeLists.txt
 +++ b/src/client/CMakeLists.txt
 @@ -243,8 +243,6 @@ if (APPLE)
@@ -157,3 +84,75 @@ index cada3aa..5fb80af 100644
 -    install(FILES ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib/${WS_OPENSSL_CRYPTO_LIB} DESTINATION lib)
 -    install(FILES ${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib/${WS_OPENSSL_SSL_LIB} DESTINATION lib)
  endif()
+diff --git a/src/client/client-common/utils/log/logger.cpp b/src/client/client-common/utils/log/logger.cpp
+index 7f56cc6..c7e3679 100644
+--- a/src/client/client-common/utils/log/logger.cpp
++++ b/src/client/client-common/utils/log/logger.cpp
+@@ -95,7 +95,7 @@ bool Logger::install(const QString &logFilePath, bool consoleOutput)
+             auto sinkDebug = std::make_shared<spdlog::sinks::msvc_sink_mt>(false);
+             spdlog::default_logger()->sinks().push_back(sinkDebug);
+             spdlog::get("raw")->sinks().push_back(sinkDebug);
+-#elif not defined(CLI_ONLY)
++#elif defined(WS_DEV_LOGS) && not defined(CLI_ONLY)
+             auto sinkDebug = std::make_shared<spdlog::sinks::stdout_sink_mt>();
+             sinkDebug->set_level(spdlog::level::trace); // Required to get any output in the terminal on Linux.
+             spdlog::default_logger()->sinks().push_back(sinkDebug);
+diff --git a/src/client/engine/engine/connectionmanager/connectionmanager.h b/src/client/engine/engine/connectionmanager/connectionmanager.h
+index 955b7bc..796d836 100644
+--- a/src/client/engine/engine/connectionmanager/connectionmanager.h
++++ b/src/client/engine/engine/connectionmanager/connectionmanager.h
+@@ -141,6 +141,7 @@ private:
+     friend class TestConnectionManager;
+ #endif
+ 
++public:
+     enum class State {
+         kDisconnected,
+         kConnecting, // an attempt is live (prepare or dial)
+@@ -152,6 +153,7 @@ private:
+     };
+     Q_ENUM(State)
+ 
++private:
+     // How Reconnecting was entered; meaningful only while state_ is Reconnecting. setState() is the
+     // only writer.
+     enum class ReconnectCause { Regular, Wake };
+diff --git a/src/client/frontend/gui/CMakeLists.txt b/src/client/frontend/gui/CMakeLists.txt
+index ac3b31d..19e9184 100644
+--- a/src/client/frontend/gui/CMakeLists.txt
++++ b/src/client/frontend/gui/CMakeLists.txt
+@@ -40,8 +40,8 @@ set(WS_TS_FILES
+ 
+ # Using the -extensions flag to skip processing the .ui files in the test projects.  Otherwise, the
+ # strings in said ui files will be added to the .ts output files.
+-if (UPDATE_TRANSLATIONS)
+-    qt6_create_translation(WS_QM_FILES ${CMAKE_CURRENT_SOURCE_DIR}/../.. ${WS_TS_FILES} OPTIONS -extensions cpp,h -locations none)
++if (TRUE)
++    qt6_add_translation(WS_QM_FILES ${WS_TS_FILES})
+ endif()
+ 
+ set(PROJECT_SOURCES
+diff --git a/src/client/frontend/gui/main.cpp b/src/client/frontend/gui/main.cpp
+index 8836fc8..38c6912 100644
+--- a/src/client/frontend/gui/main.cpp
++++ b/src/client/frontend/gui/main.cpp
+@@ -163,7 +163,8 @@ int main(int argc, char *argv[])
+ #elif defined (Q_OS_MACOS)
+         QStringList pluginsPath;
+         pluginsPath << MacUtils::getBundlePath() + "/Contents/PlugIns";
+-        QCoreApplication::setLibraryPaths(pluginsPath);
++        for (const QString &p : pluginsPath)
++            QCoreApplication::addLibraryPath(p);
+ #elif defined (Q_OS_LINUX)
+         //todo move to LinuxUtils
+         char result[PATH_MAX] = {};
+@@ -174,7 +175,8 @@ int main(int argc, char *argv[])
+         }
+         QStringList pluginsPath;
+         pluginsPath << QString::fromStdString(path) + "/plugins";
+-        QCoreApplication::setLibraryPaths(pluginsPath);
++        for (const QString &p : pluginsPath)
++            QCoreApplication::addLibraryPath(p);
+     #endif
+ #endif
+ 

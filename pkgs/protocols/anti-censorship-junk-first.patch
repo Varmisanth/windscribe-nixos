@@ -1,0 +1,103 @@
+diff --git a/src/openvpn/anti_censorship.h b/src/openvpn/anti_censorship.h
+index 2a94b64..09f6806 100644
+--- a/src/openvpn/anti_censorship.h
++++ b/src/openvpn/anti_censorship.h
+@@ -153,8 +153,11 @@ int ac_send_multiple_resets(const struct tls_session *session,
+         if (_ac_opcode == P_CONTROL_HARD_RESET_CLIENT_V2 \
+             || _ac_opcode == P_CONTROL_HARD_RESET_CLIENT_V3 \
+             || _ac_opcode == P_CONTROL_HARD_RESET_SERVER_V2) { \
++            if ((sock)->junk_first && (sock)->junk_packet_count > 0) { \
++                ac_udp_junk_packets((sock), (to)); \
++            } \
+             ac_send_pre_connect_packets((sock), (to)); \
+-            if ((sock)->junk_packet_count > 0) { \
++            if (!(sock)->junk_first && (sock)->junk_packet_count > 0) { \
+                 ac_udp_junk_packets((sock), (to)); \
+             } \
+             if ((sock)->sockflags & SF_UDP_STUFFING) { \
+diff --git a/src/openvpn/options.c b/src/openvpn/options.c
+index fdaea36..4268a8f 100644
+--- a/src/openvpn/options.c
++++ b/src/openvpn/options.c
+@@ -7808,6 +7808,11 @@ add_option(struct options *options, char *p[], bool is_inline, const char *file,
+         }
+         options->junk_packet_max_size = val;
+     }
++    else if (streq(p[0], "junk-first") && !p[1])
++    {
++        VERIFY_PERMISSION(OPT_P_GENERAL);
++        options->junk_first = true;
++    }
+     else if (streq(p[0], "stale-routes-check") && p[1] && !p[3])
+     {
+         int ageing_time, check_interval;
+diff --git a/src/openvpn/options.h b/src/openvpn/options.h
+index 8a8782b..db3b6f2 100644
+--- a/src/openvpn/options.h
++++ b/src/openvpn/options.h
+@@ -423,10 +423,11 @@ struct options
+     /* Pre-connect UDP packets (i1..i5): sent before the OpenVPN RESET packet */
+     const char *i_packets[5];
+ 
+-    /* Junk packet parameters (Jc/Jmin/Jmax): sent after I1-I5, UDP only */
++    /* Junk packet parameters (Jc/Jmin/Jmax): sent around I1-I5, UDP only */
+     int junk_packet_count;    /* Jc: number of junk packets to send */
+     int junk_packet_min_size; /* Jmin: minimum size of a junk packet (bytes) */
+     int junk_packet_max_size; /* Jmax: maximum size of a junk packet (bytes) */
++    bool junk_first;          /* if true, send junk before I1-I5; otherwise after */
+ 
+     /* route management */
+     const char *route_script;
+diff --git a/src/openvpn/socket.c b/src/openvpn/socket.c
+index 82a3b67..8082efc 100644
+--- a/src/openvpn/socket.c
++++ b/src/openvpn/socket.c
+@@ -1386,10 +1386,11 @@ link_socket_init_phase1(struct context *c, int sock_index, int mode)
+         sock->i_packets[i] = o->i_packets[i];
+     }
+ 
+-    /* Junk packet parameters (Jc/Jmin/Jmax) */
++    /* Junk packet parameters (Jc/Jmin/Jmax/junk-first) */
+     sock->junk_packet_count    = o->junk_packet_count;
+     sock->junk_packet_min_size = o->junk_packet_min_size;
+     sock->junk_packet_max_size = o->junk_packet_max_size;
++    sock->junk_first           = o->junk_first;
+ 
+     sock->mark = o->mark;
+     sock->bind_dev = o->bind_dev;
+diff --git a/src/openvpn/socket.h b/src/openvpn/socket.h
+index c831cd1..b9cb33a 100644
+--- a/src/openvpn/socket.h
++++ b/src/openvpn/socket.h
+@@ -222,10 +222,11 @@ struct link_socket
+     /* Pre-connect UDP packets (i1..i5) */
+     const char *i_packets[AC_AMNEZIA_PRE_CONNECT_COUNT];
+ 
+-    /* Junk packet parameters (Jc/Jmin/Jmax): sent after I1-I5, UDP only */
++    /* Junk packet parameters (Jc/Jmin/Jmax): sent around I1-I5, UDP only */
+     int junk_packet_count;    /* Jc: number of junk packets to send */
+     int junk_packet_min_size; /* Jmin: minimum size in bytes */
+     int junk_packet_max_size; /* Jmax: maximum size in bytes */
++    bool junk_first;          /* if true, send junk before I1-I5; otherwise after */
+ 
+     int mark;
+     const char *bind_dev;
+@@ -733,14 +734,16 @@ link_socket_write_tcp_posix(struct link_socket *sock, struct buffer *buf)
+ static inline ssize_t
+ link_socket_write_udp(struct link_socket *sock, struct buffer *buf, struct link_socket_actual *to)
+ {
+-    /* Anti-censorship: pre-connect and junk packets before RESET */
++    /* Anti-censorship: pre-connect and junk packets around RESET */
+     uint8_t ocpode = *BPTR(buf) >> P_OPCODE_SHIFT;
+     if (ocpode == P_CONTROL_HARD_RESET_CLIENT_V2
+         || ocpode == P_CONTROL_HARD_RESET_CLIENT_V3
+         || ocpode == P_CONTROL_HARD_RESET_SERVER_V2)
+     {
++        if (sock->junk_first && sock->junk_packet_count > 0)
++            ac_udp_junk_packets(sock, to);
+         ac_send_pre_connect_packets(sock, to);
+-        if (sock->junk_packet_count > 0)
++        if (!sock->junk_first && sock->junk_packet_count > 0)
+             ac_udp_junk_packets(sock, to);
+         if ((sock)->sockflags & SF_UDP_STUFFING)
+             ac_udp_stuffing(sock, to);

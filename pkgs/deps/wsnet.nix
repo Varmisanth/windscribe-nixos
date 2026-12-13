@@ -8,8 +8,8 @@
   src = fetchFromGitHub {
     owner = "Windscribe";
     repo = "wsnet";
-    rev = "1.5.32";
-    hash = "sha256-W4qArEGc5Vk9HXoZlZxD8JEl9NRadJzZsKBYf5zZyOI=";
+    rev = "1.5.43";
+    hash = "sha256-3uY6+gXFcRfOvsvVVB1fLPcYNX8Nj5ZfhIZpPuEHnuA=";
   };
   nativeBuildInputs = [ dos2unix ];
   prePatch = ''

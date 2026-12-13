@@ -5,14 +5,14 @@
 }:
 buildGoModule (finalAttrs: {
   pname = "ctrld";
-  version = "1.5.0";
+  version = "1.5.9";
   src = fetchFromGitHub {
     owner = "Control-D-Inc";
     repo = "ctrld";
     rev = "v${finalAttrs.version}";
-    hash = "sha256-KrkEI07wfddDGmor2VT3I5gGmeZX75UGLZl++a6sE+c=";
+    hash = "sha256-RVhVsbknqS3AZ8hoQZoCWPZrKgkKQt1WIUIR8LiEmoo=";
   };
-  vendorHash = "sha256-rsRlInNk6/C9DzJLbCoQSbV1exGfstbTxE8qitKmZ0c=";
+  vendorHash = "sha256-Ung1Kp2qlZlyDI+nY/apRl6l85HzOYBr9IovlKgZQY0=";
   subPackages = [ "cmd/ctrld" ];
   ldflags = [
     "-s"

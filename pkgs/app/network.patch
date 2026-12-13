@@ -1,8 +1,8 @@
 diff --git a/src/helper/linux/process_command.cpp b/src/helper/linux/process_command.cpp
-index d3f5784..9921f7d 100644
+index 0ef4b14..905c750 100644
 --- a/src/helper/linux/process_command.cpp
 +++ b/src/helper/linux/process_command.cpp
-@@ -579,8 +579,11 @@ std::string setMacAddress(const std::string &pars)
+@@ -593,8 +593,11 @@ std::string setMacAddress(const std::string &pars)
      // The engine skips spoofing when NetworkManager is unavailable, but don't trust that judgment here:
      // spoofing is applied via NM connection profiles, so without the daemon it cannot work.
      if (!Utils::isNetworkManagerActive()) {
@@ -17,10 +17,10 @@ index d3f5784..9921f7d 100644
  
      std::string out;
 diff --git a/src/helper/linux/utils.cpp b/src/helper/linux/utils.cpp
-index f9c6ac2..26d8907 100644
+index d8b80fa..7e458fe 100644
 --- a/src/helper/linux/utils.cpp
 +++ b/src/helper/linux/utils.cpp
-@@ -168,7 +168,6 @@ bool isMacAddressSpoofed(const std::string &network)
+@@ -173,7 +173,6 @@ bool isMacAddressSpoofed(const std::string &network)
      return false;
  }
  
@@ -28,7 +28,7 @@ index f9c6ac2..26d8907 100644
  static std::vector<std::string> getInterfaceNames()
  {
      std::string output;
-@@ -239,7 +238,6 @@ static std::string getCurrentMac(const std::string &ifname)
+@@ -244,7 +243,6 @@ static std::string getCurrentMac(const std::string &ifname)
      output.erase(output.find_last_not_of(" \n\r\t") + 1);
      return output;
  }
@@ -36,7 +36,7 @@ index f9c6ac2..26d8907 100644
  
  bool isNetworkManagerActive()
  {
-@@ -275,7 +273,19 @@ bool resetMacAddresses(const std::string &ignoreNetwork)
+@@ -280,7 +278,19 @@ bool resetMacAddresses(const std::string &ignoreNetwork)
      // Spoofs are applied via NetworkManager profiles; without the daemon there is nothing to reset
      // and every nmcli call below would just fail (e.g. NM-less distros, this runs at every helper boot).
      if (!Utils::isNetworkManagerActive()) {

@@ -1,5 +1,5 @@
 diff --git a/src/client/engine/engine/autoupdater/downloadhelper.cpp b/src/client/engine/engine/autoupdater/downloadhelper.cpp
-index e449afd..bdac94d 100644
+index 9f2a886..1a79ae6 100644
 --- a/src/client/engine/engine/autoupdater/downloadhelper.cpp
 +++ b/src/client/engine/engine/autoupdater/downloadhelper.cpp
 @@ -23,7 +23,7 @@ DownloadHelper::DownloadHelper(QObject *parent, const QString &platform) : QObje
@@ -12,7 +12,7 @@ index e449afd..bdac94d 100644
  
  DownloadHelper::~DownloadHelper()
 diff --git a/src/client/engine/engine/engine.cpp b/src/client/engine/engine/engine.cpp
-index 2f11349..5f5807f 100644
+index d6e0a7d..cc425c3 100644
 --- a/src/client/engine/engine/engine.cpp
 +++ b/src/client/engine/engine/engine.cpp
 @@ -5,7 +5,11 @@
@@ -27,7 +27,7 @@ index 2f11349..5f5807f 100644
  #include <QPointer>
  #include <spdlog/spdlog.h>
  #include <wsnet/WSNet.h>
-@@ -3166,17 +3170,45 @@ void Engine::enableDohSettings()
+@@ -3251,17 +3255,45 @@ void Engine::onConnectionManagerDefaultAdapterDetected(const AdapterGatewayInfo
  
  void Engine::doCheckUpdate()
  {
@@ -84,10 +84,10 @@ index 2f11349..5f5807f 100644
  
  void Engine::loginImpl(bool isUseAuthHash, const QString &username, const QString &password, const QString &code2fa)
 diff --git a/src/client/frontend/gui/mainwindow.cpp b/src/client/frontend/gui/mainwindow.cpp
-index 2a51c43..ba50992 100644
+index 1ad3437..a4f8a70 100644
 --- a/src/client/frontend/gui/mainwindow.cpp
 +++ b/src/client/frontend/gui/mainwindow.cpp
-@@ -1526,17 +1526,14 @@ void MainWindow::onUpdateAppItemClick()
+@@ -1476,17 +1476,14 @@ void MainWindow::onUpdateAppItemClick()
  
  void MainWindow::onUpdateWindowAccept()
  {

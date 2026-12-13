@@ -1,5 +1,5 @@
 diff --git a/src/client/engine/engine/engine.cpp b/src/client/engine/engine/engine.cpp
-index f2161ed..401e038 100644
+index 37a1afa..d6e0a7d 100644
 --- a/src/client/engine/engine/engine.cpp
 +++ b/src/client/engine/engine/engine.cpp
 @@ -2,7 +2,10 @@
@@ -13,7 +13,7 @@ index f2161ed..401e038 100644
  #include <QPointer>
  #include <spdlog/spdlog.h>
  #include <wsnet/WSNet.h>
-@@ -716,6 +719,13 @@ void Engine::initPart2()
+@@ -709,6 +712,13 @@ void Engine::initPart2()
              onFailOverTryingBackupEndpoint();
          });
      });
@@ -27,7 +27,7 @@ index f2161ed..401e038 100644
      WSNet::instance()->serverAPI()->setIgnoreSslErrors(ignoreSslErrors_);
      WSNet::instance()->bridgeAPI()->setIgnoreSslErrors(ignoreSslErrors_);
      updateApiResolutionSettingsInWsnet();
-@@ -1202,6 +1212,8 @@ void Engine::logoutImplAfterDisconnect(bool keepFirewallOn)
+@@ -1191,6 +1201,8 @@ void Engine::logoutImplAfterDisconnect(bool keepFirewallOn)
          WSNet::instance()->apiResourcersManager()->logout();
          isLoggedIn_ = false;
          tryLoginNextConnectOrDisconnect_ = false;
@@ -36,7 +36,7 @@ index f2161ed..401e038 100644
      }
  
      if (connectionManager_) {
-@@ -2336,23 +2348,90 @@ void Engine::onEmergencyConnectionError(ConnectError err, const CurrentConnectio
+@@ -2348,23 +2360,90 @@ void Engine::onEmergencyConnectionError(ConnectError err, const CurrentConnectio
  
  void Engine::getRobertFiltersImpl()
  {
@@ -134,7 +134,7 @@ index f2161ed..401e038 100644
      };
  
      WSNet::instance()->serverAPI()->setRobertFilter(WSNet::instance()->apiResourcersManager()->authHash(), filter.id.toStdString(), filter.status,  callback);
-@@ -2647,6 +2726,11 @@ void Engine::onApiResourcesManagerReadyForLogin(bool isLoginFromSavedSettings)
+@@ -2649,6 +2728,11 @@ void Engine::onApiResourcesManagerReadyForLogin(bool isLoginFromSavedSettings)
          qCWarning(LOG_BASIC) << "Engine::onApiResourcesManagerReadyForLogin: Port map is invalid:" << WSNet::instance()->apiResourcersManager()->portMap();
      }
  
@@ -147,7 +147,7 @@ index f2161ed..401e038 100644
  }
  
 diff --git a/src/client/engine/engine/engine.h b/src/client/engine/engine/engine.h
-index a2d77b2..2ca8745 100644
+index ea9f7d0..170b4fa 100644
 --- a/src/client/engine/engine/engine.h
 +++ b/src/client/engine/engine/engine.h
 @@ -317,6 +317,8 @@ private slots:
@@ -159,7 +159,7 @@ index a2d77b2..2ca8745 100644
  
      void onCustomConfigsChanged();
  
-@@ -351,6 +353,8 @@ private slots:
+@@ -347,6 +349,8 @@ private slots:
  private:
      void initPart2();
      void updateProxySettings();

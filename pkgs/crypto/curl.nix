@@ -16,12 +16,12 @@
   (
     finalAttrs: old: {
       pname = "windscribe-curl";
-      version = "8.19.0";
+      version = "8.23.0";
       src = fetchFromGitHub {
         owner = "curl";
         repo = "curl";
         rev = "curl-${builtins.replaceStrings [ "." ] [ "_" ] finalAttrs.version}";
-        hash = "sha256-iMu8pD80OTrYwTtXffC9e1W4Bj6e7wPzVlE3ZDFVBxA=";
+        hash = "sha256-jRaJNMd/q0ae2XGhuNkGWe+VxoVSi77gB4dAAkDgENQ=";
       };
       patches = [
         ./super-large-padding-extension.patch

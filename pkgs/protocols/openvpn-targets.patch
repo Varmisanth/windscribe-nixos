@@ -1,7 +1,9 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 6d2a87e..65092f4 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -975,2 +975,6 @@
+@@ -990,3 +990,7 @@ if (BUILD_TESTING)
+     endif ()
  
  endif (BUILD_TESTING)
 +

@@ -1,5 +1,5 @@
 diff --git a/src/client/client-common/types/enginesettings.cpp b/src/client/client-common/types/enginesettings.cpp
-index eebc9ea..5a9fa4b 100644
+index b25fad1..e4e51c5 100644
 --- a/src/client/client-common/types/enginesettings.cpp
 +++ b/src/client/client-common/types/enginesettings.cpp
 @@ -1,5 +1,7 @@
@@ -60,7 +60,7 @@ index eebc9ea..5a9fa4b 100644
      return bLoaded;
  }
  
-@@ -570,7 +615,7 @@ void EngineSettingsData::fromJson(const QJsonObject &json)
+@@ -574,7 +619,7 @@ void EngineSettingsData::fromJson(const QJsonObject &json)
      }
  
      if (json.contains(kJsonMacAddrSpoofingProp) && json[kJsonMacAddrSpoofingProp].isObject()) {
@@ -70,7 +70,7 @@ index eebc9ea..5a9fa4b 100644
  
      if (json.contains(kJsonPacketSizeProp) && json[kJsonPacketSizeProp].isObject()) {
 diff --git a/src/client/client-common/types/guisettings.h b/src/client/client-common/types/guisettings.h
-index c9e473e..381e6f1 100644
+index 6c36080..eec1918 100644
 --- a/src/client/client-common/types/guisettings.h
 +++ b/src/client/client-common/types/guisettings.h
 @@ -20,6 +20,7 @@ struct GuiSettings
@@ -81,7 +81,7 @@ index c9e473e..381e6f1 100644
  
      APP_SKIN appSkin = APP_SKIN_ALPHA;
      BackgroundSettings backgroundSettings;
-@@ -330,4 +331,38 @@ inline GuiSettings::GuiSettings(const QJsonObject &json)
+@@ -331,4 +332,38 @@ inline GuiSettings::GuiSettings(const QJsonObject &json)
      }
  }
  
@@ -121,10 +121,10 @@ index c9e473e..381e6f1 100644
 +
  } // types namespace
 diff --git a/src/client/client-common/types/macaddrspoofing.h b/src/client/client-common/types/macaddrspoofing.h
-index 6b85ccd..9b52475 100644
+index 25afb99..67e6f35 100644
 --- a/src/client/client-common/types/macaddrspoofing.h
 +++ b/src/client/client-common/types/macaddrspoofing.h
-@@ -22,6 +22,11 @@ struct MacAddrSpoofing
+@@ -17,6 +17,11 @@ struct MacAddrSpoofing
      MacAddrSpoofing() {}
  
      MacAddrSpoofing(const QJsonObject &json)
@@ -137,10 +137,10 @@ index 6b85ccd..9b52475 100644
          if (json.contains(kJsonIsEnabledProp) && json[kJsonIsEnabledProp].isBool()) {
              isEnabled = json[kJsonIsEnabledProp].toBool();
 diff --git a/src/client/client-common/types/splittunneling.h b/src/client/client-common/types/splittunneling.h
-index c97d607..40860ac 100644
+index 325b03e..1471020 100644
 --- a/src/client/client-common/types/splittunneling.h
 +++ b/src/client/client-common/types/splittunneling.h
-@@ -308,6 +308,11 @@ struct SplitTunneling
+@@ -315,6 +315,11 @@ struct SplitTunneling
      SplitTunneling() = default;
  
      SplitTunneling(const QJsonObject &json)
@@ -153,7 +153,7 @@ index c97d607..40860ac 100644
          if (json.contains(kJsonSettingsProp) && json[kJsonSettingsProp].isObject()) {
              settings = SplitTunnelingSettings(json[kJsonSettingsProp].toObject());
 diff --git a/src/client/frontend/frontend-common/backend/preferences/preferences.cpp b/src/client/frontend/frontend-common/backend/preferences/preferences.cpp
-index 2a48eb5..6abea8f 100644
+index b8998bb..d943dca 100644
 --- a/src/client/frontend/frontend-common/backend/preferences/preferences.cpp
 +++ b/src/client/frontend/frontend-common/backend/preferences/preferences.cpp
 @@ -1,5 +1,9 @@
@@ -166,8 +166,8 @@ index 2a48eb5..6abea8f 100644
  #ifdef CLI_ONLY
  #include <QFile>
  #endif
-@@ -934,6 +938,57 @@ void Preferences::loadGuiSettings()
-     LinuxUtils::migrateSplitTunnelingFlatpakApps(guiSettings_.splitTunneling.apps);
+@@ -936,6 +940,57 @@ void Preferences::loadGuiSettings()
+     guiSettings_.splitTunneling.validate();
  #endif
  
 +#ifdef Q_OS_LINUX
@@ -225,7 +225,7 @@ index 2a48eb5..6abea8f 100644
  }
  
 diff --git a/src/client/frontend/frontend-common/locations/locationsmodel_manager.cpp b/src/client/frontend/frontend-common/locations/locationsmodel_manager.cpp
-index cedf974..435516f 100644
+index 87da988..180ff0c 100644
 --- a/src/client/frontend/frontend-common/locations/locationsmodel_manager.cpp
 +++ b/src/client/frontend/frontend-common/locations/locationsmodel_manager.cpp
 @@ -1,4 +1,10 @@

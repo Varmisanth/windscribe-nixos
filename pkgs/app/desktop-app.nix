@@ -179,6 +179,10 @@ stdenv.mkDerivation (finalAttrs: {
     ln -s ${windscribeOpenvpn}/bin/openvpn $out/opt/windscribe/windscribeopenvpn
     ln -s ${windscribeWstunnel}/bin/wstunnel $out/opt/windscribe/windscribewstunnel
     cp -r $NIX_BUILD_TOP/source/src/installer/windscribe/linux/opt/windscribe/scripts $out/opt/windscribe/
+    for s in update-network-manager update-resolv-conf update-systemd-resolved; do
+      substituteInPlace $out/opt/windscribe/scripts/$s \
+        --replace-fail 'PATH=/usr/sbin:/usr/bin:/sbin:/bin' 'PATH=${helperPath}'
+    done
     for s in $out/opt/windscribe/scripts/*; do
       chmod +x "$s"
       wrapProgram "$s" --prefix PATH : ${helperPath}

@@ -1,29 +1,8 @@
-From 0413363f95514ad9b4cd89ea6832392d449cfee0 Mon Sep 17 00:00:00 2001
-From: Censorship <censorship@windscribe.com>
-Date: Mon, 13 Apr 2026 18:11:14 +0100
-Subject: [PATCH] Anti-censorship: udp-stuffing, tcp-split-reset Amnezia I1-5
-
----
- CMakeLists.txt                |   2 +
- src/openvpn/Makefile.am       |   1 +
- src/openvpn/anti_censorship.c | 350 ++++++++++++++++++++++++++++++++++
- src/openvpn/anti_censorship.h | 159 +++++++++++++++
- src/openvpn/init.c            |   5 +
- src/openvpn/options.c         |  31 ++-
- src/openvpn/options.h         |   7 +-
- src/openvpn/socket.c          |  22 ++-
- src/openvpn/socket.h          |  27 +++
- src/openvpn/ssl.c             |  37 ++--
- src/openvpn/ssl_common.h      |   3 +
- 11 files changed, 625 insertions(+), 19 deletions(-)
- create mode 100644 src/openvpn/anti_censorship.c
- create mode 100644 src/openvpn/anti_censorship.h
-
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index e25ecae8..a4aa72b5 100644
+index c92d9ea..e87d7f3 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -409,6 +409,8 @@ set(SOURCE_FILES
+@@ -421,6 +421,8 @@ set(SOURCE_FILES
      src/compat/compat-dirname.c
      src/compat/compat-gettimeofday.c
      src/compat/compat-strsep.c
@@ -33,7 +12,7 @@ index e25ecae8..a4aa72b5 100644
      src/openvpn/argv.h
      src/openvpn/base64.c
 diff --git a/src/openvpn/Makefile.am b/src/openvpn/Makefile.am
-index 3c567aa7..13ff4b5d 100644
+index 3c567aa..13ff4b5 100644
 --- a/src/openvpn/Makefile.am
 +++ b/src/openvpn/Makefile.am
 @@ -42,6 +42,7 @@ endif
@@ -46,7 +25,7 @@ index 3c567aa7..13ff4b5d 100644
  	base64.c base64.h \
 diff --git a/src/openvpn/anti_censorship.c b/src/openvpn/anti_censorship.c
 new file mode 100644
-index 00000000..0a7b388c
+index 0000000..0a7b388
 --- /dev/null
 +++ b/src/openvpn/anti_censorship.c
 @@ -0,0 +1,350 @@
@@ -402,10 +381,10 @@ index 00000000..0a7b388c
 +}
 diff --git a/src/openvpn/anti_censorship.h b/src/openvpn/anti_censorship.h
 new file mode 100644
-index 00000000..62008af7
+index 0000000..62008af
 --- /dev/null
 +++ b/src/openvpn/anti_censorship.h
-@@ -0,0 +1,123 @@
+@@ -0,0 +1,159 @@
 +/*
 + *  Anti-censorship stuff for OpenVPN
 + */
@@ -486,9 +465,9 @@ index 00000000..62008af7
 + * Tag syntax:
 + *   <b hex_data>   static bytes (hex, even length, optional 0x prefix)
 + *   <t>            32-bit Unix timestamp, network byte order
-+ *   <r N>          N cryptographically secure random bytes (N <= 1400)
-+ *   <rc N>         N random ASCII alphanumeric chars [A-Za-z0-9] (N <= 1400)
-+ *   <rd N>         N random decimal digit chars [0-9] (N <= 1400)
++ *   <r N>          N cryptographically secure random bytes (N <= 1000)
++ *   <rc N>         N random ASCII alphanumeric chars [A-Za-z0-9] (N <= 1000)
++ *   <rd N>         N random decimal digit chars [0-9] (N <= 1000)
 + *
 + * @param spec  NUL-terminated tag-spec string (the I1..I5 option value)
 + * @param out   Output buffer; caller must provide at least AC_AMNEZIA_PRE_CONNECT_MAX bytes
@@ -528,9 +507,45 @@ index 00000000..62008af7
 +                             struct reliable *send_reliable,
 +                             bool skip_initial_send);
 +
++/*
++ * Macro to inject anti-censorship UDP write logic into link_socket_write_udp.
++ * This should be placed at the beginning of the function.
++ *
++ * Order of operations on a RESET packet:
++ *   1. ac_send_pre_connect_packets() - send I1..I5 user-defined packets
++ *   2. ac_udp_stuffing()             - send random stuffing packets (if enabled)
++ *   3. the actual RESET packet       - sent by the caller as normal
++ */
++#define AC_UDP_WRITE_INJECT(sock, buf, to) \
++    do { \
++        uint8_t _ac_opcode = *BPTR(buf) >> P_OPCODE_SHIFT; \
++        if (_ac_opcode == P_CONTROL_HARD_RESET_CLIENT_V2 \
++            || _ac_opcode == P_CONTROL_HARD_RESET_CLIENT_V3 \
++            || _ac_opcode == P_CONTROL_HARD_RESET_SERVER_V2) { \
++            ac_send_pre_connect_packets((sock), (to)); \
++            if ((sock)->sockflags & SF_UDP_STUFFING) { \
++                ac_udp_stuffing((sock), (to)); \
++            } \
++        } \
++    } while(0)
++
++/*
++ * Macro to inject anti-censorship option initialization in ssl_common.h
++ */
++#define AC_TLS_OPTIONS_FIELD bool tcp_split_reset;
++
++/*
++ * Macro to inject anti-censorship initialization in init.c
++ */
++#define AC_INIT_TLS_OPTIONS(to, options) \
++    do { \
++        (to).tcp_split_reset = !!((options)->sockflags & SF_TCP_SPLITRESET \
++                                  && (options)->ce.proto != PROTO_UDP); \
++    } while(0)
++
 +#endif /* ANTI_CENSORSHIP_H */
 diff --git a/src/openvpn/init.c b/src/openvpn/init.c
-index 1246cfb3..ce5b83d7 100644
+index 416b554..4eae597 100644
 --- a/src/openvpn/init.c
 +++ b/src/openvpn/init.c
 @@ -49,6 +49,7 @@
@@ -541,7 +556,7 @@ index 1246cfb3..ce5b83d7 100644
  #include "mss.h"
  #include "mudp.h"
  #include "dco.h"
-@@ -3456,6 +3457,10 @@ do_init_crypto_tls(struct context *c, const unsigned int flags)
+@@ -3447,6 +3448,10 @@ do_init_crypto_tls(struct context *c, const unsigned int flags)
      /* let the TLS engine know if keys have to be installed in DCO or not */
      to.dco_enabled = dco_enabled(options);
  
@@ -553,10 +568,10 @@ index 1246cfb3..ce5b83d7 100644
       * Initialize OpenVPN's master TLS-mode object.
       */
 diff --git a/src/openvpn/options.c b/src/openvpn/options.c
-index b3a126da..1eb59d26 100644
+index b7d035b..849f107 100644
 --- a/src/openvpn/options.c
 +++ b/src/openvpn/options.c
-@@ -3060,6 +3060,13 @@ options_postprocess_mutate_ce(struct options *o, struct connection_entry *ce)
+@@ -3086,6 +3086,13 @@ options_postprocess_mutate_ce(struct options *o, struct connection_entry *ce)
          msg(M_WARN, "NOTICE: --explicit-exit-notify ignored for --proto tcp");
          ce->explicit_exit_notification = 0;
      }
@@ -570,7 +585,7 @@ index b3a126da..1eb59d26 100644
  }
  
  static void
-@@ -7704,6 +7711,27 @@ add_option(struct options *options, char *p[], bool is_inline, const char *file,
+@@ -7735,6 +7742,27 @@ add_option(struct options *options, char *p[], bool is_inline, const char *file,
          VERIFY_PERMISSION(OPT_P_GENERAL);
          options->server_flags |= SF_TCP_NODELAY_HELPER;
      }
@@ -598,7 +613,7 @@ index b3a126da..1eb59d26 100644
      else if (streq(p[0], "stale-routes-check") && p[1] && !p[3])
      {
          int ageing_time, check_interval;
-@@ -9311,6 +9339,7 @@ add_option(struct options *options, char *p[], bool is_inline, const char *file,
+@@ -9349,6 +9377,7 @@ add_option(struct options *options, char *p[], bool is_inline, const char *file,
                  p[0], PACKAGE_VERSION);
          }
      }
@@ -607,7 +622,7 @@ index b3a126da..1eb59d26 100644
      gc_free(&gc);
  }
 diff --git a/src/openvpn/options.h b/src/openvpn/options.h
-index 05256d61..a60041b7 100644
+index 852144d..d9aaa3f 100644
 --- a/src/openvpn/options.h
 +++ b/src/openvpn/options.h
 @@ -53,8 +53,8 @@
@@ -619,9 +634,9 @@ index 05256d61..a60041b7 100644
 +#define OPTION_PARM_SIZE 4096
 +#define OPTION_LINE_SIZE 4096
  
- extern const char title_string[];
+ #define PING_TIMEOUT_MAX 86400 /* one day (in seconds) */
  
-@@ -418,6 +418,9 @@ struct options
+@@ -420,6 +420,9 @@ struct options
      /* socket flags */
      unsigned int sockflags;
  
@@ -632,7 +647,7 @@ index 05256d61..a60041b7 100644
      const char *route_script;
      const char *route_predown_script;
 diff --git a/src/openvpn/socket.c b/src/openvpn/socket.c
-index 44121d7b..c42a83a7 100644
+index d5a2c2d..1facdd9 100644
 --- a/src/openvpn/socket.c
 +++ b/src/openvpn/socket.c
 @@ -485,7 +485,7 @@ socket_set_buffers(socket_descriptor_t fd, const struct socket_buffer_size *sbs,
@@ -644,7 +659,7 @@ index 44121d7b..c42a83a7 100644
  socket_set_tcp_nodelay(socket_descriptor_t sd, int state)
  {
  #if defined(_WIN32) || (defined(IPPROTO_TCP) && defined(TCP_NODELAY))
-@@ -1408,6 +1408,12 @@ link_socket_init_phase1(struct context *c, int sock_index, int mode)
+@@ -1380,6 +1380,12 @@ link_socket_init_phase1(struct context *c, int sock_index, int mode)
      }
  #endif
  
@@ -657,7 +672,7 @@ index 44121d7b..c42a83a7 100644
      sock->mark = o->mark;
      sock->bind_dev = o->bind_dev;
      sock->info.proto = proto;
-@@ -2449,7 +2455,21 @@ link_socket_write_tcp(struct link_socket *sock, struct buffer *buf, struct link_
+@@ -2425,7 +2431,21 @@ link_socket_write_tcp(struct link_socket *sock, struct buffer *buf, struct link_
      dmsg(D_STREAM_DEBUG, "STREAM: WRITE %d offset=%d", (int)len, buf->offset);
      ASSERT(len <= sock->stream_buf.maxlen);
      len = htonps(len);
@@ -680,7 +695,7 @@ index 44121d7b..c42a83a7 100644
      return link_socket_write_win32(sock, buf, to);
  #else
 diff --git a/src/openvpn/socket.h b/src/openvpn/socket.h
-index ebaf776f..64091d4c 100644
+index ea0e6e7..4df3313 100644
 --- a/src/openvpn/socket.h
 +++ b/src/openvpn/socket.h
 @@ -35,6 +35,7 @@
@@ -704,7 +719,7 @@ index ebaf776f..64091d4c 100644
      int mark;
      const char *bind_dev;
  
-@@ -723,7 +729,28 @@ link_socket_write_tcp_posix(struct link_socket *sock, struct buffer *buf)
+@@ -721,7 +727,28 @@ link_socket_write_tcp_posix(struct link_socket *sock, struct buffer *buf)
  static inline ssize_t
  link_socket_write_udp(struct link_socket *sock, struct buffer *buf, struct link_socket_actual *to)
  {
@@ -734,7 +749,7 @@ index ebaf776f..64091d4c 100644
  #else
      return link_socket_write_udp_posix(sock, buf, to);
 diff --git a/src/openvpn/ssl.c b/src/openvpn/ssl.c
-index 962f5df4..5d6fe183 100644
+index 31c2757..f27ca89 100644
 --- a/src/openvpn/ssl.c
 +++ b/src/openvpn/ssl.c
 @@ -62,6 +62,7 @@
@@ -745,7 +760,7 @@ index 962f5df4..5d6fe183 100644
  
  #include "memdbg.h"
  #include "openvpn.h"
-@@ -2408,26 +2409,32 @@ static bool
+@@ -2432,26 +2433,32 @@ static bool
  session_move_pre_start(const struct tls_session *session, struct key_state *ks,
                         bool skip_initial_send)
  {
@@ -794,10 +809,10 @@ index 962f5df4..5d6fe183 100644
      ks->state = skip_initial_send ? S_PRE_START_SKIP : S_PRE_START;
  
 diff --git a/src/openvpn/ssl_common.h b/src/openvpn/ssl_common.h
-index 6f310a56..8be1bc0f 100644
+index 9c90242..bd71847 100644
 --- a/src/openvpn/ssl_common.h
 +++ b/src/openvpn/ssl_common.h
-@@ -453,6 +453,9 @@ struct tls_options
+@@ -452,6 +452,9 @@ struct tls_options
      size_t ekm_size;
  
      bool dco_enabled; /**< Whether keys have to be installed in DCO or not */
@@ -807,7 +822,3 @@ index 6f310a56..8be1bc0f 100644
  };
  
  /** @addtogroup control_processor
--- 
-2.53.0
-
-

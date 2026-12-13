@@ -14,15 +14,18 @@
 }:
 stdenv.mkDerivation {
   pname = "windscribe-openvpn";
-  version = "2.7.4";
+  version = "2.7.7";
   src = fetchFromGitHub {
     owner = "OpenVPN";
     repo = "openvpn";
-    rev = "8e9e91f4caff9a80961f32a1f9eda7e5a489176e";
-    hash = "sha256-KYj3TazH6lWUvjI8SCCNSjXv0z12qeNXt4KhqJSYPPU=";
+    rev = "85f07f7b784009adf90129b3854c5b742ca3cef9";
+    hash = "sha256-yFnNtMf8uEtKYEDxIBzhmqYXX7phEM/MYwXrI3WNvP8=";
   };
   patches = [
     ./anti-censorship.patch
+    ./anti-censorship-amnezia-jc.patch
+    ./anti-censorship-junk-first.patch
+    ./ws-directive-policy.patch
     ./openvpn-targets.patch
   ];
   nativeBuildInputs = [

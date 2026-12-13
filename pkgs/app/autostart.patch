@@ -1,9 +1,9 @@
 diff --git a/src/client/frontend/frontend-common/launchonstartup/launchonstartup_linux.cpp b/src/client/frontend/frontend-common/launchonstartup/launchonstartup_linux.cpp
-index 85d1032..31376ad 100644
+index f5df052..dd86591 100644
 --- a/src/client/frontend/frontend-common/launchonstartup/launchonstartup_linux.cpp
 +++ b/src/client/frontend/frontend-common/launchonstartup/launchonstartup_linux.cpp
-@@ -16,6 +16,10 @@ void LaunchOnStartup_linux::setLaunchOnStartup(bool enable)
-         qCWarning(LOG_BASIC) << "Could not enable user service for launch on startup";
+@@ -19,6 +19,10 @@ void LaunchOnStartup_linux::setLaunchOnStartup(bool enable)
+         qCWarning(LOG_BASIC) << "Could not update user service launch on startup state";
      }
  #else
 +    // windscribe-nixos: a systemd user unit starts the App, so it never adds its own XDG entry.
